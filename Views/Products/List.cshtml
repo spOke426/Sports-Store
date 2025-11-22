@@ -1,0 +1,122 @@
+@model Lab3._1.Models.ViewModels.ProductListViewModel
+@{
+	ViewData["Title"] = "Products";
+}
+
+<div class="row">
+	<div class="col-md-3 mb-4">
+		<div class="card">
+			<div class="card-header bg-primary text-white">
+				<h5 class="mb-0">Categories</h5>
+			</div>
+			<div class="card-body p-3">
+				@await Component.InvokeAsync("NavigationMenu", new { currentCategory = Model.CurrentCategory })
+			</div>
+		</div>
+	</div>
+	<div class="col-md-9">
+		<div class="d-flex justify-content-between align-items-center mb-4">
+			<div>
+				<h2 class="mb-1 fw-bold">@(!string.IsNullOrWhiteSpace(Model.CurrentCategory) ? Model.CurrentCategory : "All Products")</h2>
+				<p class="text-muted mb-0">Showing @Model.Products.Count() of @Model.PagingInfo.TotalItems products</p>
+			</div>
+			@await Component.InvokeAsync("CartSummary")
+		</div>
+		
+		@if (TempData["CartMessage"] is string msg && !string.IsNullOrWhiteSpace(msg))
+		{
+			<div class="alert alert-success alert-dismissible fade show" role="alert">
+				<strong>Success!</strong> @msg
+				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+			</div>
+		}
+		
+		@if (!Model.Products.Any())
+		{
+			<div class="text-center py-5">
+				<div class="mb-3">
+					<svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-muted">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+					</svg>
+				</div>
+				<h4 class="text-muted">No products found</h4>
+				<p class="text-muted">Try selecting a different category.</p>
+			</div>
+		}
+		else
+		{
+			<div class="row g-4">
+				@foreach (var p in Model.Products)
+				{
+					<div class="col-md-6 col-lg-4">
+						<div class="card h-100 product-card">
+							<div class="position-relative">
+								<img class="card-img-top" src="@p.ImagePath" alt="@p.Name" />
+								<div class="position-absolute top-0 end-0 m-2">
+									<span class="badge bg-success">In Stock</span>
+								</div>
+							</div>
+							<div class="card-body d-flex flex-column">
+								<h5 class="card-title fw-bold">@p.Name</h5>
+								<p class="card-text text-muted small flex-grow-1">@p.Description</p>
+								<div class="mt-auto">
+									<div class="d-flex justify-content-between align-items-center mb-3">
+										<span class="price-tag">₱@p.Price.ToString("N2")</span>
+									</div>
+									<form class="d-flex align-items-center gap-2" asp-controller="Cart" asp-action="Add" method="get">
+										<input type="hidden" name="productId" value="@p.ProductId" />
+										<input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+										<input type="number" name="quantity" class="form-control form-control-sm" style="width:80px" value="1" min="1" max="99" />
+										<button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+											<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="me-1">
+												<path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l1.313 7h8.17l1.313-7H3.102zM5 14a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 1a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm9-1a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 1a2 2 0 1 1 4 0 2 2 0 0 1-4 0z"/>
+											</svg>
+											Add to Cart
+										</button>
+									</form>
+								</div>
+							</div>
+						</div>
+					</div>
+				}
+			</div>
+
+			@if (Model.PagingInfo.TotalPages > 1)
+			{
+				<nav aria-label="Product pagination" class="mt-5">
+					<ul class="pagination justify-content-center">
+						@if (Model.PagingInfo.CurrentPage > 1)
+						{
+							<li class="page-item">
+								<a class="page-link" asp-controller="Products" asp-action="List" asp-route-category="@(Model.CurrentCategory)" asp-route-page="@(Model.PagingInfo.CurrentPage - 1)">
+									Previous
+								</a>
+							</li>
+						}
+						@for (int i = 1; i <= Model.PagingInfo.TotalPages; i++)
+						{
+							var active = i == Model.PagingInfo.CurrentPage ? "active" : "";
+							<li class="page-item @active">
+								<a class="page-link"
+								   asp-controller="Products"
+								   asp-action="List"
+								   asp-route-category="@(Model.CurrentCategory)"
+								   asp-route-page="@i">@i</a>
+							</li>
+						}
+						@if (Model.PagingInfo.CurrentPage < Model.PagingInfo.TotalPages)
+						{
+							<li class="page-item">
+								<a class="page-link" asp-controller="Products" asp-action="List" asp-route-category="@(Model.CurrentCategory)" asp-route-page="@(Model.PagingInfo.CurrentPage + 1)">
+									Next
+								</a>
+							</li>
+						}
+					</ul>
+				</nav>
+			}
+		}
+	</div>
+</div>
+
+
